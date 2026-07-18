@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Watch Log</title>
+<style>
+  :root{
+    --ink:#e9e4d8;
+    --paper:#14181a;
+    --slate:#6fa39f;
+    --slate-dim:#7d8b8a;
+    --line:#2b3335;
+    --amber:#d99354;
+    --red:#e0705c;
+    --card:#1b2124;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Iowan Old Style','Georgia',serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:60px;
+  }
+  .mono{font-family:'SF Mono','Menlo',monospace;}
+  header{
+    padding:28px 20px 18px;
+    border-bottom:1px solid var(--line);
+  }
+  header .eyebrow{
+    font-family:'SF Mono','Menlo',monospace;
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--slate-dim);
+    margin-bottom:6px;
+  }
+  header h1{
+    font-size:26px;
+    font-weight:600;
+    letter-spacing:-0.01em;
+  }
+  header p{
+    font-size:13px;
+    color:var(--slate-dim);
+    margin-top:4px;
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:0 16px;}
+  .section{margin-top:26px;}
+  .section-title{
+    font-family:'SF Mono','Menlo',monospace;
+    font-size:11px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--slate);
+    margin-bottom:10px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .section-title::after{
+    content:'';
+    flex:1;
+    height:1px;
+    background:var(--line);
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:2px;
+    padding:16px;
+    margin-bottom:12px;
+  }
+  .field{margin-bottom:14px;}
+  .field:last-child{margin-bottom:0;}
+  label{
+    display:block;
+    font-size:12px;
+    color:var(--slate-dim);
+    margin-bottom:5px;
+    font-family:'SF Mono','Menlo',monospace;
+    letter-spacing:0.02em;
+  }
+  input[type=text], input[type=number], input[type=date], textarea{
+    width:100%;
+    border:1px solid var(--line);
+    background:#0e1113;
+    padding:10px;
+    font-size:15px;
+    font-family:'Iowan Old Style','Georgia',serif;
+    color:var(--ink);
+    border-radius:2px;
+  }
+  textarea{resize:vertical;min-height:56px;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{
+    border:1px solid var(--line);
+    background:#1b2124;
+    padding:7px 12px;
+    font-size:13px;
+    border-radius:20px;
+    cursor:pointer;
+    color:var(--slate);
+    user-select:none;
+  }
+  .chip.on{
+    background:var(--slate);
+    color:#0e1113;
+    border-color:var(--slate);
+  }
+  .chip.redflag.on{
+    background:var(--red);
+    border-color:var(--red);
+    color:#14181a;
+  }
+  button.primary{
+    width:100%;
+    background:var(--slate);
+    color:#0e1113;
+    border:none;
+    padding:13px;
+    font-size:14px;
+    font-family:'SF Mono','Menlo',monospace;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    border-radius:2px;
+    cursor:pointer;
+    margin-top:4px;
+  }
+  button.primary:active{opacity:0.85;}
+  button.ghost{
+    background:none;
+    border:1px solid var(--line);
+    color:var(--slate);
+    padding:9px 12px;
+    font-size:12px;
+    font-family:'SF Mono','Menlo',monospace;
+    border-radius:2px;
+    cursor:pointer;
+  }
+  .baseline-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .stat{
+    background:var(--card);
+    border:1px solid var(--line);
+    padding:12px;
+    text-align:center;
+    border-radius:2px;
+  }
+  .stat .n{font-family:'SF Mono','Menlo',monospace;font-size:22px;font-weight:600;}
+  .stat .l{font-size:11px;color:var(--slate-dim);margin-top:2px;}
+  .entry{
+    border:1px solid var(--line);
+    border-left:3px solid var(--slate);
+    background:var(--card);
+    padding:12px 14px;
+    margin-bottom:8px;
+    border-radius:2px;
+  }
+  .entry.flagged{border-left-color:var(--red);}
+  .entry .d{font-family:'SF Mono','Menlo',monospace;font-size:11px;color:var(--slate-dim);margin-bottom:4px;}
+  .entry .vals{font-size:14px;display:flex;gap:16px;flex-wrap:wrap;margin-bottom:4px;}
+  .entry .vals span b{font-family:'SF Mono','Menlo',monospace;}
+  .entry .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+  .tag{
+    font-size:11px;
+    background:#0e1113;
+    border:1px solid var(--line);
+    padding:2px 8px;
+    border-radius:10px;
+    color:var(--slate);
+  }
+  .tag.red{color:var(--red);border-color:var(--red);}
+  .empty{
+    text-align:center;
+    padding:30px 10px;
+    color:var(--slate-dim);
+    font-size:13px;
+  }
+  .deviation{
+    font-size:12px;
+    margin-top:2px;
+    font-family:'SF Mono','Menlo',monospace;
+  }
+  .dev-up{color:var(--red);}
+  .dev-ok{color:var(--slate-dim);}
+  .redflag-banner{
+    background:#2a1a17;
+    border:1px solid var(--red);
+    color:var(--red);
+    padding:10px 12px;
+    font-size:12px;
+    border-radius:2px;
+    margin-bottom:10px;
+  }
+  .toast{
+    position:fixed;
+    bottom:20px;
+    left:50%;
+    transform:translateX(-50%);
+    background:var(--slate);
+    color:#0e1113;
+    padding:10px 18px;
+    border-radius:20px;
+    font-size:13px;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity 0.25s;
+  }
+  .toast.show{opacity:1;}
+  .footer-note{
+    font-size:11px;
+    color:var(--slate-dim);
+    text-align:center;
+    margin-top:30px;
+    line-height:1.6;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Retatrutide · Self-monitoring</div>
+    <h1>Watch Log</h1>
+    <p>Baseline, daily entries, and red flags in one place.</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="section" id="baseline-section">
+    <div class="section-title">Baseline</div>
+    <div class="card">
+      <p style="font-size:12px;color:var(--slate-dim);margin-bottom:12px;">
+        Set this once, before your first dose — a few readings averaged, seated, rested.
+      </p>
+      <div class="baseline-grid" id="baseline-inputs">
+        <div class="field">
+          <label>Resting HR (bpm)</label>
+          <input type="number" id="baseHR" placeholder="e.g. 58">
+        </div>
+        <div class="field">
+          <label>BP systolic / diastolic</label>
+          <div style="display:flex;gap:6px;">
+            <input type="number" id="baseSys" placeholder="120">
+            <input type="number" id="baseDia" placeholder="78">
+          </div>
+        </div>
+      </div>
+      <button class="primary" onclick="saveBaseline()">Save baseline</button>
+    </div>
+    <div class="baseline-grid" id="baseline-display" style="display:none;margin-top:10px;"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">New entry</div>
+    <div class="card">
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="entryDate">
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label>Resting HR</label>
+          <input type="number" id="entryHR" placeholder="bpm">
+        </div>
+        <div class="field">
+          <label>BP systolic</label>
+          <input type="number" id="entrySys" placeholder="mmHg">
+        </div>
+        <div class="field">
+          <label>BP diastolic</label>
+          <input type="number" id="entryDia" placeholder="mmHg">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Dose taken today?</label>
+        <div class="chips">
+          <div class="chip" data-val="yes" onclick="toggleSingle(this,'doseChip')">Yes</div>
+          <div class="chip" data-val="no" onclick="toggleSingle(this,'doseChip')">No</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Symptoms — mild/expected</label>
+        <div class="chips" id="mildChips">
+          <div class="chip" data-val="nausea">Nausea</div>
+          <div class="chip" data-val="gi">GI upset</div>
+          <div class="chip" data-val="fatigue">Fatigue</div>
+          <div class="chip" data-val="headache">Headache</div>
+          <div class="chip" data-val="appetite">Appetite loss</div>
+          <div class="chip" data-val="dehydration">Felt dehydrated</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Red flags — stop &amp; get seen if present</label>
+        <div class="chips" id="redChips">
+          <div class="chip redflag" data-val="abdopain">Severe abdo pain</div>
+          <div class="chip redflag" data-val="ruq">RUQ pain / yellowing</div>
+          <div class="chip redflag" data-val="palpitations">Palpitations</div>
+          <div class="chip redflag" data-val="chestpain">Chest pain</div>
+          <div class="chip redflag" data-val="faint">Fainting / dizziness</div>
+          <div class="chip redflag" data-val="breathless">Breathlessness</div>
+          <div class="chip redflag" data-val="vomiting">Severe/persistent vomiting</div>
+          <div class="chip redflag" data-val="vision">Vision changes</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Caffeine today (mg)</label>
+        <input type="number" id="entryCaffeine" placeholder="e.g. 160">
+      </div>
+
+      <div class="field">
+        <label>Nicotine use today — vs your normal</label>
+        <div class="chips" id="nicChips">
+          <div class="chip" data-val="less">Less than usual</div>
+          <div class="chip" data-val="usual">About usual</div>
+          <div class="chip" data-val="more">More than usual</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Notes</label>
+        <textarea id="entryNotes" placeholder="Anything else worth remembering"></textarea>
+      </div>
+
+      <button class="primary" onclick="saveEntry()">Save entry</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">This week</div>
+    <div class="baseline-grid" id="weekSummary"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">History</div>
+    <button class="ghost" style="margin-bottom:10px;" onclick="exportData()">Export backup (.json)</button>
+    <div id="historyList"></div>
+  </div>
+
+  <div class="footer-note">
+    Trend data only — this doesn't replace clinical review.<br>
+    A sustained rise in resting HR or BP from baseline, or any red flag symptom, means stop and get seen.
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY_BASELINE = 'watchlog:baseline';
+const STORAGE_KEY_ENTRIES = 'watchlog:entries';
+
+let baseline = null;
+let entries = [];
+let selectedMild = new Set();
+let selectedRed = new Set();
+let selectedDose = null;
+let selectedNic = null;
+
+document.getElementById('entryDate').valueAsDate = new Date();
+
+document.querySelectorAll('#mildChips .chip').forEach(c=>{
+  c.addEventListener('click',()=>{
+    c.classList.toggle('on');
+    if(c.classList.contains('on')) selectedMild.add(c.dataset.val);
+    else selectedMild.delete(c.dataset.val);
+  });
+});
+document.querySelectorAll('#redChips .chip').forEach(c=>{
+  c.addEventListener('click',()=>{
+    c.classList.toggle('on');
+    if(c.classList.contains('on')) selectedRed.add(c.dataset.val);
+    else selectedRed.delete(c.dataset.val);
+  });
+});
+
+document.querySelectorAll('#nicChips .chip').forEach(c=>{
+  c.addEventListener('click',()=>{
+    document.querySelectorAll('#nicChips .chip').forEach(x=>x.classList.remove('on'));
+    c.classList.add('on');
+    selectedNic = c.dataset.val;
+  });
+});
+
+function toggleSingle(el, group){
+  document.querySelectorAll(`.chip[data-val]`).forEach(c=>{});
+  const parent = el.parentElement;
+  parent.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  selectedDose = el.dataset.val;
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+function loadData(){
+  try{
+    const b = localStorage.getItem(STORAGE_KEY_BASELINE);
+    if(b) baseline = JSON.parse(b);
+  }catch(e){ baseline = null; }
+  try{
+    const e = localStorage.getItem(STORAGE_KEY_ENTRIES);
+    if(e) entries = JSON.parse(e);
+  }catch(e){ entries = []; }
+  renderBaseline();
+  renderHistory();
+}
+
+async function saveBaseline(){
+  const hr = document.getElementById('baseHR').value;
+  const sys = document.getElementById('baseSys').value;
+  const dia = document.getElementById('baseDia').value;
+  if(!hr || !sys || !dia){
+    showToast('Fill in all three fields');
+    return;
+  }
+  baseline = { hr: Number(hr), sys: Number(sys), dia: Number(dia), setOn: new Date().toISOString() };
+  try{
+    localStorage.setItem(STORAGE_KEY_BASELINE, JSON.stringify(baseline));
+    showToast('Baseline saved');
+    renderBaseline();
+  }catch(e){
+    showToast('Save failed — try again');
+  }
+}
+
+function renderBaseline(){
+  const disp = document.getElementById('baseline-display');
+  const inputs = document.getElementById('baseline-inputs');
+  const section = document.getElementById('baseline-section');
+  if(baseline){
+    disp.style.display = 'grid';
+    disp.innerHTML = `
+      <div class="stat"><div class="n">${baseline.hr}</div><div class="l">Baseline HR</div></div>
+      <div class="stat"><div class="n">${baseline.sys}/${baseline.dia}</div><div class="l">Baseline BP</div></div>
+    `;
+    document.getElementById('baseHR').value = baseline.hr;
+    document.getElementById('baseSys').value = baseline.sys;
+    document.getElementById('baseDia').value = baseline.dia;
+  } else {
+    disp.style.display = 'none';
+  }
+}
+
+function saveEntry(){
+  const date = document.getElementById('entryDate').value;
+  const hr = document.getElementById('entryHR').value;
+  const sys = document.getElementById('entrySys').value;
+  const dia = document.getElementById('entryDia').value;
+  const caffeine = document.getElementById('entryCaffeine').value;
+  const notes = document.getElementById('entryNotes').value;
+
+  if(!date){ showToast('Set a date'); return; }
+
+  const entry = {
+    id: Date.now().toString(),
+    date,
+    hr: hr ? Number(hr) : null,
+    sys: sys ? Number(sys) : null,
+    dia: dia ? Number(dia) : null,
+    dose: selectedDose,
+    mild: Array.from(selectedMild),
+    red: Array.from(selectedRed),
+    caffeine: caffeine ? Number(caffeine) : null,
+    nicotine: selectedNic,
+    notes
+  };
+
+  entries.unshift(entry);
+
+  try{
+    localStorage.setItem(STORAGE_KEY_ENTRIES, JSON.stringify(entries));
+    showToast(entry.red.length ? 'Saved — red flag logged' : 'Entry saved');
+    clearForm();
+    renderHistory();
+  }catch(e){
+    entries.shift();
+    showToast('Save failed — try again');
+  }
+}
+
+function clearForm(){
+  document.getElementById('entryHR').value = '';
+  document.getElementById('entrySys').value = '';
+  document.getElementById('entryDia').value = '';
+  document.getElementById('entryCaffeine').value = '';
+  document.getElementById('entryNotes').value = '';
+  document.querySelectorAll('#mildChips .chip, #redChips .chip, #nicChips .chip').forEach(c=>c.classList.remove('on'));
+  selectedMild.clear();
+  selectedRed.clear();
+  selectedNic = null;
+  document.getElementById('entryDate').valueAsDate = new Date();
+}
+
+const labelMap = {
+  nausea:'Nausea', gi:'GI upset', fatigue:'Fatigue', headache:'Headache',
+  appetite:'Appetite loss', dehydration:'Dehydrated',
+  abdopain:'Severe abdo pain', ruq:'RUQ pain/yellowing', palpitations:'Palpitations',
+  chestpain:'Chest pain', faint:'Fainting/dizziness', breathless:'Breathlessness',
+  vomiting:'Severe vomiting', vision:'Vision changes'
+};
+
+function renderWeekSummary(){
+  const el = document.getElementById('weekSummary');
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 7);
+  const weekEntries = entries.filter(e => new Date(e.date + 'T00:00:00') >= cutoff);
+
+  if(weekEntries.length === 0){
+    el.innerHTML = `<div class="stat" style="grid-column:1/-1;"><div class="l">No entries in the last 7 days yet</div></div>`;
+    return;
+  }
+
+  const hrVals = weekEntries.filter(e=>e.hr).map(e=>e.hr);
+  const sysVals = weekEntries.filter(e=>e.sys).map(e=>e.sys);
+  const diaVals = weekEntries.filter(e=>e.dia).map(e=>e.dia);
+  const redCount = weekEntries.filter(e=>e.red && e.red.length).length;
+
+  const avgHR = hrVals.length ? Math.round(hrVals.reduce((a,b)=>a+b,0)/hrVals.length) : null;
+  const avgSys = sysVals.length ? Math.round(sysVals.reduce((a,b)=>a+b,0)/sysVals.length) : null;
+  const avgDia = diaVals.length ? Math.round(diaVals.reduce((a,b)=>a+b,0)/diaVals.length) : null;
+
+  let hrDiffHtml = '';
+  if(baseline && avgHR !== null){
+    const diff = avgHR - baseline.hr;
+    const cls = Math.abs(diff) >= 10 ? 'dev-up' : 'dev-ok';
+    hrDiffHtml = `<div class="deviation ${cls}" style="margin-top:4px;">${diff > 0 ? '+' : ''}${diff} vs baseline</div>`;
+  }
+
+  el.innerHTML = `
+    <div class="stat">
+      <div class="n">${avgHR !== null ? avgHR : '—'}</div>
+      <div class="l">Avg resting HR (7d)</div>
+      ${hrDiffHtml}
+    </div>
+    <div class="stat">
+      <div class="n">${avgSys !== null && avgDia !== null ? avgSys+'/'+avgDia : '—'}</div>
+      <div class="l">Avg BP (7d)</div>
+    </div>
+    <div class="stat" style="grid-column:1/-1;${redCount ? 'border-color:var(--red);' : ''}">
+      <div class="n" style="${redCount ? 'color:var(--red);' : ''}">${redCount}</div>
+      <div class="l">${redCount === 1 ? 'day' : 'days'} with a red flag this week</div>
+    </div>
+  `;
+}
+
+function renderHistory(){
+  renderWeekSummary();
+  const list = document.getElementById('historyList');
+  if(entries.length === 0){
+    list.innerHTML = '<div class="empty">No entries yet. Log your first day above.</div>';
+    return;
+  }
+  list.innerHTML = entries.map(e=>{
+    const flagged = e.red && e.red.length > 0;
+    let hrDev = '';
+    if(baseline && e.hr){
+      const diff = e.hr - baseline.hr;
+      if(Math.abs(diff) >= 10){
+        hrDev = `<div class="deviation dev-up">HR ${diff > 0 ? '+' : ''}${diff} bpm vs baseline</div>`;
+      } else {
+        hrDev = `<div class="deviation dev-ok">HR ${diff > 0 ? '+' : ''}${diff} bpm vs baseline</div>`;
+      }
+    }
+    const tags = [...(e.mild||[]).map(m=>`<span class="tag">${labelMap[m]||m}</span>`),
+                  ...(e.red||[]).map(r=>`<span class="tag red">${labelMap[r]||r}</span>`)].join('');
+    return `
+      <div class="entry ${flagged ? 'flagged' : ''}">
+        <div class="d">${formatDate(e.date)} ${e.dose ? '· dose: '+e.dose : ''}</div>
+        <div class="vals">
+          ${e.hr ? `<span>HR <b>${e.hr}</b></span>` : ''}
+          ${e.sys && e.dia ? `<span>BP <b>${e.sys}/${e.dia}</b></span>` : ''}
+        </div>
+        ${hrDev}
+        ${tags ? `<div class="tags">${tags}</div>` : ''}
+        ${(e.caffeine || e.nicotine) ? `<div style="font-size:12px;color:var(--slate-dim);margin-top:5px;">${e.caffeine ? e.caffeine+'mg caffeine' : ''}${e.caffeine && e.nicotine ? ' · ' : ''}${e.nicotine ? 'Nicotine: '+({less:'less than usual',usual:'about usual',more:'more than usual'}[e.nicotine]) : ''}</div>` : ''}
+        ${e.notes ? `<div style="font-size:13px;margin-top:5px;">${escapeHtml(e.notes)}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function formatDate(d){
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' });
+}
+
+function escapeHtml(s){
+  const div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+function exportData(){
+  const payload = { baseline, entries, exportedOn: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `watch-log-backup-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Backup downloaded');
+}
+
+loadData();
+</script>
+
+</body>
+</html>
